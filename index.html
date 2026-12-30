@@ -152,6 +152,15 @@ textarea{min-height:88px;resize:vertical}
 .check input{width:auto;margin-top:3px}
 .fine{font-size:12.5px;color:var(--dimmer);line-height:1.5}
 .sheetActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.ask{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.ask b{display:block}
+.chat{display:grid;gap:8px;margin-top:10px}
+.msg{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.msg b{display:block;font-size:13px}
+.rolebtn{white-space:nowrap}
+#projectFields[hidden],#questionFields[hidden],#askFields[hidden]{display:none}
+.shareRow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.shareRow:first-child{border-top:0}
 
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--dimmer);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 footer button,footer a{background:none;border:0;color:var(--dim);padding:0}
@@ -197,6 +206,7 @@ footer button:hover,footer a:hover{color:var(--ink)}
     </nav>
     <div class="right">
       <span id="verifyState"></span>
+      <button class="btn sm rolebtn" id="roleBtn" type="button">Helper</button>
       <button class="btn primary sm" id="newNeed" type="button"><span class="deskOnly">Post a project</span><span class="mobOnly">Post</span></button>
     </div>
   </div>
@@ -238,15 +248,23 @@ footer button:hover,footer a:hover{color:var(--ink)}
   </div>
 </div>
 
+<div class="overlay" id="confirm">
+  <div class="sheet">
+    <div class="mono">Cancel post</div>
+    <h2>Cancel this post?</h2>
+    <p class="muted">It will leave this demo. This only affects the post saved in this browser.</p>
+    <div class="sheetActions">
+      <button class="btn primary" id="confirmYes" type="button">Cancel post</button>
+      <button class="btn ghost" id="confirmNo" type="button">Keep post</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="composer">
   <div class="sheet">
     <div class="mono" id="cEyebrow">Post a project</div>
     <h2 id="cHeading">What are you building, and what would help?</h2>
-    <p class="muted">Say the work, the kind of help, and what the helper gets back. This is saved only in this browser.</p>
-    <label class="f" for="cTitle">Project title</label>
-    <input id="cTitle" type="text" placeholder="Clinic intake demo for a two-person shop">
-    <label class="f" for="cText">What is blocked</label>
-    <textarea id="cText" placeholder="The working demo needs a sandbox API key for one week so the intake form can be tested."></textarea>
+    <p class="muted" id="cLead">Say the work, the asks, and what each helper gets back. This is saved only in this browser.</p>
     <label class="f" for="cSection">Section</label>
     <select id="cSection">
       <option value="questions">Questions</option>
@@ -254,16 +272,32 @@ footer button:hover,footer a:hover{color:var(--ink)}
       <option value="access" selected>Access</option>
       <option value="gigs">Gigs</option>
     </select>
-    <label class="f" for="cNeed">Kind of help</label>
-    <select id="cNeed"></select>
-    <label class="f" for="cBack">What the helper gets back</label>
-    <select id="cBack"></select>
-    <label class="f" for="cWhen">When</label>
-    <select id="cWhen">
-      <option value="today">Today</option>
-      <option value="week" selected>This week</option>
-      <option value="flexible">Flexible</option>
-    </select>
+    <div id="questionFields" hidden>
+      <label class="f" for="cQuestion">Your question</label>
+      <textarea id="cQuestion" placeholder="What do you need answered?"></textarea>
+    </div>
+    <div id="projectFields">
+      <label class="f" for="cTitle">Project title</label>
+      <input id="cTitle" type="text" placeholder="Clinic intake demo for a two-person shop">
+      <label class="f" for="cText">What is blocked</label>
+      <textarea id="cText" placeholder="The working demo needs a sandbox API key for one week so the intake form can be tested."></textarea>
+      <div id="askFields">
+        <label class="f" for="cAsk1">First ask</label>
+        <input id="cAsk1" type="text" placeholder="$1,000 seed money">
+        <label class="f" for="cPct1">Reward for that ask, demo percent</label>
+        <input id="cPct1" type="text" inputmode="decimal" placeholder="8">
+        <label class="f" for="cAsk2">Second ask, optional</label>
+        <input id="cAsk2" type="text" placeholder="Anthropic subscription, sponsored or paid for by the helper">
+        <label class="f" for="cPct2">Reward for the second ask, demo percent</label>
+        <input id="cPct2" type="text" inputmode="decimal" placeholder="2">
+      </div>
+      <label class="f" for="cWhen">When</label>
+      <select id="cWhen">
+        <option value="today">Today</option>
+        <option value="week" selected>This week</option>
+        <option value="flexible">Flexible</option>
+      </select>
+    </div>
     <div id="cWarn"></div>
     <div class="sheetActions">
       <button class="btn primary" id="cSubmit" type="button">Post this project</button>
@@ -273,7 +307,8 @@ footer button:hover,footer a:hover{color:var(--ink)}
 </div>
 
 <script>
-const STORE = "sk.v2";
+const STORE = "sk.v3";
+const FEE = 3;
 const HELP = {
   knowledge: "Knowledge",
   time: "Time",
@@ -307,27 +342,59 @@ const SEED = [
   {id:"p5", sec:"access", title:"Small demo stake for a sensor retrofit sample run", owner:"Sample builder · D. Ortiz, AZ", when:"flexible", needs:["money","collab"], back:"share", story:"A sample hardware project wants a small demo stake to show the backing flow. No real money moves, and no return is promised.", offers:[]},
   {id:"p6", sec:"build", title:"Scope check before a two-week prototype sprint", owner:"Sample builder · P. Singh, WA", when:"week", needs:["knowledge","time"], back:"belief", story:"The builder wants someone who has scoped a prototype to say what to cut. Sample project.", offers:[]},
   {id:"p7", sec:"questions", title:"What a small eval set should cover for 400 sample docs", owner:"Sample builder · N. Patel, GA", when:"flexible", needs:["knowledge"], back:"thanks", story:"A retrieval demo needs a sane eval set. Sample question.", offers:[], answers:[]},
-  {id:"p8", sec:"gigs", title:"Same-day gig: pack and label a sample parts order", owner:"Sample builder · E. Walsh, NY", when:"today", needs:["time"], back:"thanks", story:"A short gig. Pack six sample parts, label the box, and confirm the count. Sample gig, not a live job.", offers:[]}
+  {id:"p8", sec:"gigs", title:"Same-day gig: pack and label a sample parts order", owner:"Sample builder · E. Walsh, NY", when:"today", needs:["time"], back:"thanks", story:"A short gig. Pack six sample parts, label the box, and confirm the count. Sample gig, not a live job.", offers:[], completed:true, paid:40},
+  {id:"p9", sec:"build", title:"Seed money and a sponsored Anthropic subscription", owner:"Sample poster · R. Hale, NC", when:"flexible", needs:["money","access"], back:"share", story:"Sample post for the investor demo. One ask is $1,000 in seed money. The other is an Anthropic subscription sponsored or paid for by the helper, because sharing an account usually breaks the provider terms. No real money moves.", offers:[], asks:[
+    {id:"seed", label:"$1,000 seed money", reward:"The demo percentage the poster set", percent:8},
+    {id:"sub", label:"Anthropic subscription, sponsored or paid for by the helper", reward:"2% for sponsoring or paying for the subscription", percent:2}
+  ]},
+  {id:"mine1", sec:"questions", title:"Can a sample webhook retry without double-counting a payout?", owner:"You · posted in this demo", when:"today", needs:["knowledge"], back:"thanks", story:"A sample question posted by the demo viewer, so canceling a post can be shown.", offers:[], answers:[], mine:true}
 ];
+
+const SEED_CHAT = {
+  p9: [
+    {by:"Sample poster · R. Hale", text:"Two asks on this sample. The seed percentage is the one I set. The subscription is sponsored or paid for by the helper."},
+    {by:"Sample helper · M. Chen", text:"I can sponsor the subscription if the 2% still stands."}
+  ],
+  p3: [
+    {by:"Sample helper · M. Hale", text:"Log the event id and ignore a transfer event that arrives before its payout is stored. Sample answer."}
+  ],
+  p8: [
+    {by:"Sample helper · E. Walsh", text:"Packed and labeled. Sample gig marked complete for the fee example."}
+  ]
+};
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const load = () => {
   try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch { return {}; }
 };
-let state = Object.assign({verified:false, preview:false, state:"", zip:"", projects:[], offers:[], answers:[]}, load());
+let state = Object.assign({verified:false, preview:false, state:"", zip:"", role:"helper", projects:[], offers:[], answers:[], canceled:[], chats:{}, asks:{}, proposals:[], arrived:{}}, load());
 const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 
 function allProjects(){
   const posted = state.projects || [];
   const offers = state.offers || [];
   const answers = state.answers || [];
-  return [...posted, ...SEED].map(p => ({
+  const canceled = new Set(state.canceled || []);
+  return [...posted, ...SEED].filter(p => !canceled.has(p.id)).map(p => ({
     ...p,
     offers: [...(p.offers||[]), ...offers.filter(o => o.projectId === p.id)],
-    answers: [...(p.answers||[]), ...answers.filter(a => a.projectId === p.id)]
+    answers: [...(p.answers||[]), ...answers.filter(a => a.projectId === p.id)],
+    asks: asksFor(p)
   }));
 }
+function asksFor(p){
+  const base = p.asks || (p.needs || []).map((n,i) => ({id:p.id+"-"+i, label:HELP[n] || n, reward:BACK[p.back] || "What the poster named", percent:0}));
+  const over = (state.asks && state.asks[p.id]) || {};
+  return base.map(a => Object.assign({}, a, over[a.id] || {}));
+}
+function chatFor(id){
+  return [...(SEED_CHAT[id] || []), ...((state.chats && state.chats[id]) || [])];
+}
+function isPoster(p){
+  return state.role === "poster" || !!p.mine;
+}
+function pct(n){ return Number(n) || 0; }
 function projectById(id){ return allProjects().find(p => p.id === id); }
 function whenLabel(w){ return w==="today" ? "Needed today" : w==="week" ? "This week" : "Flexible"; }
 
@@ -385,7 +452,14 @@ function syncComposerCopy(){
   const question = $("#cSection").value === "questions";
   $("#cEyebrow").textContent = question ? "Ask a question" : gig ? "Post a gig" : "Post a project";
   $("#cHeading").textContent = question ? "What do you need answered?" : gig ? "What is the gig, and what does the helper get back?" : "What are you building, and what would help?";
+  $("#cLead").textContent = question ? "A question only needs the question. Cancel leaves without posting." : "Say the work, each ask, and the demo reward for that ask. Cancel leaves without posting.";
   $("#cSubmit").textContent = question ? "Post this question" : gig ? "Post this gig" : "Post this project";
+  $("#questionFields").hidden = !question;
+  $("#projectFields").hidden = question;
+}
+function paintRole(){
+  const btn = $("#roleBtn");
+  if(btn) btn.textContent = state.role === "poster" ? "Poster" : "Helper";
 }
 function openComposer(sec){
   if(!state.verified){ openGate(); return; }
@@ -398,8 +472,6 @@ function closeComposer(){ $("#composer").classList.remove("on"); }
 
 function fillSelects(){
   $("#gState").innerHTML = `<option value="">Select</option>` + STATES.map(s => `<option>${s}</option>`).join("");
-  $("#cNeed").innerHTML = Object.entries(HELP).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
-  $("#cBack").innerHTML = Object.entries(BACK).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
 }
 
 function projectCard(p){
@@ -474,12 +546,12 @@ function viewHome(){
 }
 
 function questionCard(p){
-  const n = (p.answers || []).length;
+  const n = chatFor(p.id).length;
   return `<button class="proj" type="button" data-open="${esc(p.id)}">
     <div class="meta"><span class="pill sample">Sample question</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h3>${esc(p.title)}</h3>
     <p>${esc(p.owner)}</p>
-    <div class="meta"><span class="pill">${n} answer${n===1?"":"s"}</span><span class="pill back">Open to answer</span></div>
+    <div class="meta"><span class="pill">${n} repl${n===1?"y":"ies"}</span><span class="pill back">Open to reply</span></div>
   </button>`;
 }
 
@@ -507,31 +579,81 @@ function viewSection(sec, filter){
   </div></section>`;
 }
 
+function chatBlock(p){
+  const msgs = chatFor(p.id);
+  return `<div class="box" style="margin-top:12px" id="chatBox">
+    <div class="mono">Group chat</div>
+    <div class="chat" id="chatList">
+      ${msgs.length ? msgs.map(m => `<div class="msg"><b>${esc(m.by)}</b><div>${esc(m.text)}</div></div>`).join("") : `<p class="muted">No replies yet.</p>`}
+    </div>
+    <label class="f" for="chatText">Reply</label>
+    <textarea id="chatText" placeholder="Write a reply in this demo chat."></textarea>
+    <div class="sheetActions"><button class="btn primary" type="button" id="sendChat">Send reply</button></div>
+    <p class="fine">Sample chat. A sample reply may arrive after you open the post. Nothing is sent to a server.</p>
+  </div>`;
+}
+function agreementBlock(p){
+  const asks = p.asks || [];
+  if(!asks.length || asks.some(a => !a.fulfilledBy)) return "";
+  const helpers = {};
+  asks.forEach(a => { helpers[a.fulfilledBy] = (helpers[a.fulfilledBy] || 0) + pct(a.percent); });
+  const helperTotal = Object.values(helpers).reduce((s,n) => s + n, 0);
+  const posterShare = Math.max(0, 100 - helperTotal);
+  const rows = [[p.owner, posterShare], ...Object.entries(helpers)];
+  const sum = rows.reduce((s,r) => s + r[1], 0);
+  return `<div class="box" style="margin-top:12px" id="agreement">
+    <div class="mono">Demo agreement</div>
+    <p>Each person's share of future demo revenue from this project. The shares add up to ${sum}%.</p>
+    ${rows.map(([name, share]) => `<div class="shareRow"><span>${esc(name)}${name===p.owner ? "" : " · " + asks.filter(a => a.fulfilledBy===name && pct(a.percent)).map(a => esc(a.label) + " " + pct(a.percent) + "%").join(", ")}</span><b>${share}%</b></div>`).join("")}
+    <div class="shareRow"><span>Total</span><b>${sum}%</b></div>
+    <p class="fine">Demo only. No payment is collected and no return is promised. Real revenue shares would need legal review.</p>
+  </div>`;
+}
+function feeBlock(p){
+  if(p.sec !== "gigs" || !p.completed) return "";
+  const paid = p.paid || 40;
+  const fee = Math.round(paid * FEE) / 100;
+  return `<div class="box" style="margin-top:12px" id="feeNote">
+    <div class="mono">Platform fee</div>
+    <p>This sample gig is complete. Nobody paid to join, post, or take the gig. After completion, the platform takes an example ${FEE}% of the demo payment: $${fee.toFixed(2)} of $${paid}. Example rate, not a live fee.</p>
+  </div>`;
+}
+function asksBlock(p){
+  const asks = p.asks || [];
+  if(!asks.length) return "";
+  const proposals = (state.proposals || []).filter(x => x.projectId === p.id);
+  return `<div class="box" style="margin-top:12px" id="asksBox">
+    <div class="mono">Asks</div>
+    ${asks.map(a => {
+      const pending = proposals.find(x => x.askId === a.id && x.status === "pending");
+      return `<div class="ask" data-ask="${esc(a.id)}">
+        <b>${esc(a.label)}</b>
+        <div class="muted">${esc(a.reward)}${a.percent ? " · " + a.percent + "% demo share" : ""}</div>
+        <div class="muted">${a.fulfilledBy ? "Fulfilled by " + esc(a.fulfilledBy) : "Open"}</div>
+        ${!a.fulfilledBy && state.role !== "poster" ? `<div class="sheetActions"><button class="btn primary sm" type="button" data-fulfill="${esc(a.id)}">Fulfill</button></div>` : ""}
+        ${!a.fulfilledBy && a.percent && state.role !== "poster" ? `<label class="f" for="pct-${esc(a.id)}">Propose a different percentage</label><input id="pct-${esc(a.id)}" inputmode="decimal" placeholder="${a.percent}"><div class="sheetActions"><button class="btn sm" type="button" data-propose="${esc(a.id)}">Submit percentage request</button></div>` : ""}
+        ${pending ? `<p class="muted">Pending request: ${pending.percent}% from ${esc(pending.by)}.</p>` : ""}
+        ${pending && isPoster(p) ? `<div class="sheetActions"><button class="btn primary sm" type="button" data-approve="${esc(pending.id)}">Approve</button><button class="btn sm" type="button" data-decline="${esc(pending.id)}">Decline</button></div>` : ""}
+      </div>`;
+    }).join("")}
+    <p class="fine">Demo only. Percentages are examples. Real revenue shares would need legal review.</p>
+  </div>`;
+}
+function cancelBlock(p){
+  if(!p.mine && !(state.role === "poster" && String(p.id).startsWith("u"))) return "";
+  return `<div class="sheetActions"><button class="btn" type="button" id="cancelPost">Cancel this post</button></div>`;
+}
+
 function viewQuestion(p){
-  const answers = p.answers || [];
   return `
   <section class="detail"><div class="wrap">
     <a class="backlink" href="#/questions">Back to Questions</a>
-    <div class="meta"><span class="pill sample">Sample question</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">${p.mine ? "Your question" : "Sample question"}</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h1>${esc(p.title)}</h1>
     <p class="muted">${esc(p.owner)}</p>
     <p>${esc(p.story)}</p>
-    <div class="box" style="margin-top:16px">
-      <div class="mono">Answers</div>
-      <div id="answerList">
-        ${answers.length ? answers.map(a => `<div class="offer"><b>${esc(a.by)}</b><div>${esc(a.text)}</div></div>`).join("") : `<p class="muted">No answers yet. A helper can write the first one.</p>`}
-      </div>
-    </div>
-    <div class="box" style="margin-top:12px" id="answerBox">
-      <div class="mono">Answer this question</div>
-      <label class="f" for="answerText">Your answer</label>
-      <textarea id="answerText" placeholder="Say what you have actually done, and what the asker should try."></textarea>
-      <div id="answerWarn"></div>
-      <div class="sheetActions">
-        <button class="btn primary" type="button" id="postAnswer">Post answer</button>
-      </div>
-      <p class="fine">Demo only. The answer stays in this browser. Helpers are not charged to answer.</p>
-    </div>
+    ${cancelBlock(p)}
+    ${chatBlock(p)}
   </div></section>`;
 }
 
@@ -539,7 +661,6 @@ function viewProject(id){
   const p = projectById(id);
   if(!p) return `<section class="detail"><div class="wrap"><p>That project is not in this demo.</p><a class="btn" href="#/">Back home</a></div></section>`;
   if(p.sec === "questions") return viewQuestion(p);
-  const chosen = state.draft && state.draft.projectId === id ? state.draft : {help:"", back:p.back, step:1};
   return `
   <section class="detail"><div class="wrap">
     <a class="backlink" href="#/${p.sec}">Back to ${esc(SECTIONS[p.sec].title)}</a>
@@ -547,38 +668,12 @@ function viewProject(id){
     <h1>${esc(p.title)}</h1>
     <p class="muted">${esc(p.owner)}</p>
     <p>${esc(p.story)}</p>
-    <div class="two">
-      <div class="box">
-        <div class="mono">What this project wants</div>
-        <div class="meta">${p.needs.map(n => `<span class="pill need">${esc(HELP[n])}</span>`).join("")}</div>
-        <div class="mono" style="margin-top:16px">What the helper gets back</div>
-        <p>${esc(BACK[p.back])}. Demo only. No payment is collected and no return is promised.</p>
-        <div class="mono" style="margin-top:16px">Offers on this project</div>
-        <div id="offerList">
-          ${p.offers.length ? p.offers.map(o => `<div class="offer"><b>${esc(o.by)}</b><div class="muted">Helped with ${esc(HELP[o.help] || o.help)}. Gets back: ${esc(BACK[o.back] || o.back)}.</div>${o.note?`<div>${esc(o.note)}</div>`:""}</div>`).join("") : `<p class="muted">No demo offers yet.</p>`}
-        </div>
-      </div>
-      <div class="box" id="helpBox">
-        <div class="mono">Back this project</div>
-        <h2 class="serif" style="font-size:26px;margin:8px 0">Choose how to help</h2>
-        ${chosen.step === 1 ? `
-          ${p.needs.map(n => `<button class="choice ${chosen.help===n?"on":""}" type="button" data-help="${n}"><b>${esc(HELP[n])}</b><span>Offer this kind of help on the sample project.</span></button>`).join("")}
-          <button class="btn primary" type="button" id="toReturn" ${chosen.help?"":"disabled"}>Continue to what you get back</button>
-        ` : chosen.step === 2 ? `
-          <p class="muted">You chose <b>${esc(HELP[chosen.help])}</b>. Confirm what you get back.</p>
-          <button class="choice on" type="button"><b>${esc(BACK[p.back])}</b><span>This is the return named on the project. Demo only.</span></button>
-          <label class="f" for="offerNote">Optional note</label>
-          <textarea id="offerNote" placeholder="I can help with this during the demo window.">${esc(chosen.note || "")}</textarea>
-          <div class="sheetActions">
-            <button class="btn" type="button" id="backHelp">Back</button>
-            <button class="btn primary" type="button" id="completeOffer">Complete demo offer</button>
-          </div>
-        ` : `
-          <div class="ok">Demo offer recorded on this project. It stays in this browser only.</div>
-          <button class="btn" type="button" id="offerAgain">Make another demo offer</button>
-        `}
-      </div>
-    </div>
+    ${cancelBlock(p)}
+    ${asksBlock(p)}
+    ${agreementBlock(p)}
+    ${feeBlock(p)}
+    ${chatBlock(p)}
+    <p class="fine" style="margin-top:12px">Viewing as ${state.role === "poster" ? "the poster" : "a helper"}. Switch roles in the header to approve a percentage request. Demo only.</p>
   </div></section>`;
 }
 
@@ -588,7 +683,9 @@ function viewHow(){
     <h1>A project, a way to help, and a return.</h1>
     <p>Someone Knows is for verified Americans who want to back other verified Americans. A poster names the work, the kind of help, and what the helper gets back. A helper opens that project, chooses a way to help, and completes a demo offer.</p>
     <h2>What can be offered</h2>
-    <p>Knowledge, time, tools, API or software access, a small demo stake, collaboration, or a demo percentage share. Money and shares in this prototype are demonstrations only.</p>
+    <p>Knowledge, time, tools, API or software access, a small demo stake, collaboration, or a demo percentage share. One post can list several asks, and each ask can carry its own reward. Money and shares in this prototype are demonstrations only.</p>
+    <h2>Platform fee</h2>
+    <p>Nobody pays to join, post, or get a job. The platform takes a small percentage only after a gig is completed or a payment is made. The example rate in this demo is ${FEE}%. That rate is an example, not a live fee.</p>
     <h2>What matching uses</h2>
     <p>The kind of help, the project, and availability. Follower counts, employers, and ability to pay are not inputs.</p>
     <h2>What this is not</h2>
@@ -637,6 +734,8 @@ function paintRoute(){
   else app.innerHTML = viewHome();
   bindView();
   paintVerify();
+  paintRole();
+  scheduleReply(head === "p" ? tail : "");
 }
 function route(opts){
   const animate = !!(opts && opts.animate);
@@ -693,6 +792,37 @@ function bindView(){
   };
   const again = $("#offerAgain"); if(again) again.onclick = () => { state.draft = null; route(); };
   const notesReset = $("#notesReset"); if(notesReset) notesReset.onclick = resetDemo;
+  const sendChat = $("#sendChat"); if(sendChat) sendChat.onclick = () => {
+    if(!state.verified){ openGate(); return; }
+    const text = ($("#chatText") && $("#chatText").value.trim()) || "";
+    if(!text) return;
+    const id = location.hash.split("/")[2];
+    state.chats = state.chats || {};
+    state.chats[id] = state.chats[id] || [];
+    state.chats[id].push({by: state.role === "poster" ? "You · demo poster" : "You · demo helper", text});
+    save(); route();
+  };
+  document.querySelectorAll("[data-fulfill]").forEach(b => b.onclick = () => {
+    if(!state.verified){ openGate(); return; }
+    const id = location.hash.split("/")[2];
+    state.asks = state.asks || {};
+    state.asks[id] = state.asks[id] || {};
+    state.asks[id][b.dataset.fulfill] = Object.assign({}, state.asks[id][b.dataset.fulfill] || {}, {fulfilledBy: "You · demo helper"});
+    save(); route();
+  });
+  document.querySelectorAll("[data-propose]").forEach(b => b.onclick = () => {
+    if(!state.verified){ openGate(); return; }
+    const id = location.hash.split("/")[2];
+    const input = document.getElementById("pct-" + b.dataset.propose);
+    const percent = Number(input && input.value);
+    if(!percent || percent <= 0 || percent >= 100) return;
+    state.proposals = state.proposals || [];
+    state.proposals.push({id:"pr"+Date.now(), projectId:id, askId:b.dataset.propose, percent, by:"You · demo helper", status:"pending"});
+    save(); route();
+  });
+  document.querySelectorAll("[data-approve]").forEach(b => b.onclick = () => decideProposal(b.dataset.approve, true));
+  document.querySelectorAll("[data-decline]").forEach(b => b.onclick = () => decideProposal(b.dataset.decline, false));
+  const cancelPost = $("#cancelPost"); if(cancelPost) cancelPost.onclick = () => $("#confirm").classList.add("on");
   const postAnswer = $("#postAnswer"); if(postAnswer) postAnswer.onclick = () => {
     if(!state.verified){ openGate(); return; }
     const text = ($("#answerText") && $("#answerText").value.trim()) || "";
@@ -705,9 +835,36 @@ function bindView(){
   };
 }
 
+function decideProposal(id, ok){
+  const proposal = (state.proposals || []).find(x => x.id === id);
+  if(!proposal) return;
+  proposal.status = ok ? "approved" : "declined";
+  if(ok){
+    state.asks = state.asks || {};
+    state.asks[proposal.projectId] = state.asks[proposal.projectId] || {};
+    state.asks[proposal.projectId][proposal.askId] = Object.assign({}, state.asks[proposal.projectId][proposal.askId] || {}, {percent: proposal.percent, reward: proposal.percent + "% demo share, approved by the poster"});
+  }
+  save(); route();
+}
+function scheduleReply(id){
+  if(!id || (state.arrived && state.arrived[id])) return;
+  state.arrived = state.arrived || {};
+  state.arrived[id] = true;
+  save();
+  window.setTimeout(() => {
+    if(location.hash !== "#/p/" + id) return;
+    state.chats = state.chats || {};
+    state.chats[id] = state.chats[id] || [];
+    state.chats[id].push({by:"Sample helper · J. Okonkwo", text:"Sample reply: I can look at this ask and say what I can fulfill."});
+    save();
+    const list = $("#chatList");
+    if(list) route();
+  }, 1400);
+}
+
 function resetDemo(){
   localStorage.removeItem(STORE);
-  state = {verified:false, preview:false, state:"", zip:"", projects:[], offers:[], answers:[], filter:"", draft:null};
+  state = {verified:false, preview:false, state:"", zip:"", role:"helper", projects:[], offers:[], answers:[], canceled:[], chats:{}, asks:{}, proposals:[], arrived:{}, filter:"", draft:null};
   location.hash = "#/";
   openGate();
   route();
@@ -727,20 +884,46 @@ $("#gGo").onclick = () => {
 };
 $("#gPeek").onclick = () => { state.preview = true; save(); closeGate(); };
 $("#newNeed").onclick = () => openComposer();
+$("#roleBtn").onclick = () => { state.role = state.role === "poster" ? "helper" : "poster"; save(); paintRole(); route(); };
 $("#cSection").onchange = syncComposerCopy;
 $("#cClose").onclick = closeComposer;
+$("#confirmNo").onclick = () => $("#confirm").classList.remove("on");
+$("#confirmYes").onclick = () => {
+  const id = location.hash.split("/")[2];
+  state.canceled = state.canceled || [];
+  state.canceled.push(id);
+  state.projects = (state.projects || []).filter(p => p.id !== id);
+  save();
+  $("#confirm").classList.remove("on");
+  location.hash = "#/questions";
+};
 $("#cSubmit").onclick = () => {
+  const sec = $("#cSection").value;
+  const id = "u" + Date.now();
+  if(sec === "questions"){
+    const text = $("#cQuestion").value.trim();
+    if(!text) return $("#cWarn").innerHTML = `<div class="warn">Write the question first.</div>`;
+    if(SPAM.some(w => text.toLowerCase().includes(w))) return $("#cWarn").innerHTML = `<div class="warn">This reads like a course or funnel. Rewrite it as the question you need answered.</div>`;
+    state.projects.unshift({id, sec, title:text.slice(0,90), owner:"You · posted in this demo", when:"flexible", needs:["knowledge"], back:"thanks", story:text, offers:[], answers:[], mine:true});
+    save(); closeComposer();
+    $("#cQuestion").value = "";
+    location.hash = "#/p/" + id;
+    return;
+  }
   const title = $("#cTitle").value.trim();
   const text = $("#cText").value.trim();
   const blob = (title + " " + text).toLowerCase();
   if(!title || !text) return $("#cWarn").innerHTML = `<div class="warn">Add a title and what is blocked.</div>`;
   if(SPAM.some(w => blob.includes(w))) return $("#cWarn").innerHTML = `<div class="warn">This reads like a course or funnel. Rewrite it as the project and the help it needs.</div>`;
-  const sec = $("#cSection").value;
-  const id = "u" + Date.now();
+  const asks = [];
+  const a1 = $("#cAsk1").value.trim(), p1 = Number($("#cPct1").value);
+  const a2 = $("#cAsk2").value.trim(), p2 = Number($("#cPct2").value);
+  if(a1) asks.push({id:"ask1", label:a1, reward:(p1? p1 + "% demo share" : "What the poster named"), percent:p1 || 0});
+  if(a2) asks.push({id:"ask2", label:a2, reward:(p2? p2 + "% demo share" : "What the poster named"), percent:p2 || 0});
   state.projects.unshift({
     id, sec, title, owner:"You · posted in this demo", when:$("#cWhen").value,
-    needs:[$("#cNeed").value], back:$("#cBack").value,
-    story:text + " Posted in this browser for the prototype.", offers:[]
+    needs:["collab"], back:"share", asks,
+    story:text + " Posted in this browser for the prototype.", offers:[], mine:true
   });
   save(); closeComposer();
   $("#cTitle").value = ""; $("#cText").value = "";
@@ -752,7 +935,7 @@ window.addEventListener("resize", updateTabHint);
 $("#composer").addEventListener("click", e => { if(e.target.id === "composer") closeComposer(); });
 $("#gate").addEventListener("click", e => { if(e.target.id === "gate" && state.preview) closeGate(); });
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ closeComposer(); if(state.preview || state.verified) closeGate(); }
+  if(e.key === "Escape"){ closeComposer(); $("#confirm").classList.remove("on"); if(state.preview || state.verified) closeGate(); }
 });
 window.addEventListener("hashchange", () => { state.filter = ""; route({animate:true}); window.scrollTo(0,0); });
 window.addEventListener("resize", moveThumbs);
@@ -760,7 +943,7 @@ $("#phoneTabs").addEventListener("scroll", moveThumbs);
 
 let swipe = null;
 function swipeBlocked(target){
-  return !!target.closest("input,textarea,select,#phoneTabs,#composer,#gate") || $("#composer").classList.contains("on") || $("#gate").classList.contains("on");
+  return !!target.closest("input,textarea,select,#phoneTabs,#composer,#gate,#confirm") || $("#composer").classList.contains("on") || $("#gate").classList.contains("on");
 }
 document.addEventListener("touchstart", e => {
   if(e.touches.length !== 1 || swipeBlocked(e.target)){ swipe = null; return; }
