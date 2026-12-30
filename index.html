@@ -175,7 +175,7 @@ footer button:hover,footer a:hover{color:var(--ink)}
       <a href="#/questions" data-r="questions">Questions</a>
       <a href="#/build" data-r="build">Build help</a>
       <a href="#/access" data-r="access">Access</a>
-      <a href="#/gigs" data-r="gigs">Hands-on help</a>
+      <a href="#/gigs" data-r="gigs">Gigs</a>
       <a href="#/how" data-r="how">How it works</a>
     </nav>
     <div class="right">
@@ -188,7 +188,7 @@ footer button:hover,footer a:hover{color:var(--ink)}
       <a href="#/questions" data-r="questions">Questions</a>
       <a href="#/build" data-r="build">Build help</a>
       <a href="#/access" data-r="access">Access</a>
-      <a href="#/gigs" data-r="gigs">Hands-on help</a>
+      <a href="#/gigs" data-r="gigs">Gigs</a>
       <a href="#/how" data-r="how">How it works</a>
     </nav>
     <span class="tabhint" aria-hidden="true">›</span>
@@ -222,8 +222,8 @@ footer button:hover,footer a:hover{color:var(--ink)}
 
 <div class="overlay" id="composer">
   <div class="sheet">
-    <div class="mono">Post a project</div>
-    <h2>What are you building, and what would help?</h2>
+    <div class="mono" id="cEyebrow">Post a project</div>
+    <h2 id="cHeading">What are you building, and what would help?</h2>
     <p class="muted">Say the work, the kind of help, and what the helper gets back. This is saved only in this browser.</p>
     <label class="f" for="cTitle">Project title</label>
     <input id="cTitle" type="text" placeholder="Clinic intake demo for a two-person shop">
@@ -234,7 +234,7 @@ footer button:hover,footer a:hover{color:var(--ink)}
       <option value="questions">Questions</option>
       <option value="build">Build help</option>
       <option value="access" selected>Access</option>
-      <option value="gigs">Hands-on help</option>
+      <option value="gigs">Gigs</option>
     </select>
     <label class="f" for="cNeed">Kind of help</label>
     <select id="cNeed"></select>
@@ -276,7 +276,7 @@ const SECTIONS = {
   questions: {n:"01", title:"Questions", blurb:"A Q&A section. Open a question, read the answers, and write an answer if you have done the thing."},
   build: {n:"02", title:"Build help", blurb:"Scope, a second look, a contact, or a pair of hands on something being built."},
   access: {n:"03", title:"Access", blurb:"API keys, a seat, compute, or another tool a project is blocked on. Access is offered, not sold as a course."},
-  gigs: {n:"04", title:"Hands-on help", blurb:"A short, concrete task. The helper is never charged to take part."}
+  gigs: {n:"04", title:"Gigs", blurb:"Short paid-in-kind or credited jobs: a few hours of practical work. The helper is never charged to take the gig."}
 };
 const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"];
 const SPAM = ["course","masterclass","passive income","guaranteed","dm me","link in bio","sign up now","coaching program"];
@@ -285,11 +285,11 @@ const SEED = [
   {id:"p1", sec:"access", title:"Sandbox key to finish a clinic intake demo", owner:"Sample builder · A. Cole, NC", when:"week", needs:["access","knowledge"], back:"credit", story:"A two-person shop has a working intake form and needs one week of sandbox API access to test it with sample records. This is sample data for the prototype.", offers:[{by:"Sample helper · M. Hale", help:"access", back:"credit", note:"Can lend a sandbox key for the demo week."}]},
   {id:"p2", sec:"build", title:"Second look at a dispatch board for 12 drivers", owner:"Sample builder · R. Nguyen, OH", when:"flexible", needs:["collab","knowledge"], back:"collab", story:"The board is designed. The builder wants a collaborator who has shipped a small operations tool. Sample project.", offers:[]},
   {id:"p3", sec:"questions", title:"Webhook order on a sample Stripe Connect payout flow", owner:"Sample builder · L. Brooks, TX", when:"today", needs:["knowledge"], back:"thanks", story:"Transfers work in the sample app. The webhook order does not. Looking for someone who has shipped payouts. Sample question.", offers:[], answers:[{by:"Sample helper · M. Hale", text:"Log the event id and ignore a transfer event that arrives before its payout is stored. Sample answer."}]},
-  {id:"p4", sec:"gigs", title:"Half day modeling sample warehouse tables", owner:"Sample builder · K. Shah, IL", when:"week", needs:["time","tools"], back:"credit", story:"A short modeling pass on sample tables before a demo. Sample task.", offers:[]},
+  {id:"p4", sec:"gigs", title:"Weekend gig: photograph a sample storefront for a demo listing", owner:"Sample builder · K. Shah, IL", when:"week", needs:["time","tools"], back:"credit", story:"A short gig. Two hours to photograph a sample storefront and hand over the files. Sample gig, not a live job.", offers:[]},
   {id:"p5", sec:"access", title:"Small demo stake for a sensor retrofit sample run", owner:"Sample builder · D. Ortiz, AZ", when:"flexible", needs:["money","collab"], back:"share", story:"A sample hardware project wants a small demo stake to show the backing flow. No real money moves, and no return is promised.", offers:[]},
   {id:"p6", sec:"build", title:"Scope check before a two-week prototype sprint", owner:"Sample builder · P. Singh, WA", when:"week", needs:["knowledge","time"], back:"belief", story:"The builder wants someone who has scoped a prototype to say what to cut. Sample project.", offers:[]},
   {id:"p7", sec:"questions", title:"What a small eval set should cover for 400 sample docs", owner:"Sample builder · N. Patel, GA", when:"flexible", needs:["knowledge"], back:"thanks", story:"A retrieval demo needs a sane eval set. Sample question.", offers:[], answers:[]},
-  {id:"p8", sec:"gigs", title:"Read a sample contractor agreement before a demo signature", owner:"Sample builder · E. Walsh, NY", when:"today", needs:["knowledge","time"], back:"credit", story:"A short read of a sample agreement. Not legal advice, and not a real contract. Sample task.", offers:[]}
+  {id:"p8", sec:"gigs", title:"Same-day gig: pack and label a sample parts order", owner:"Sample builder · E. Walsh, NY", when:"today", needs:["time"], back:"thanks", story:"A short gig. Pack six sample parts, label the box, and confirm the count. Sample gig, not a live job.", offers:[]}
 ];
 
 const $ = s => document.querySelector(s);
@@ -342,9 +342,17 @@ function requireVerify(next){
 
 function openGate(){ $("#gate").classList.add("on"); $("#gateMsg").innerHTML = ""; }
 function closeGate(){ $("#gate").classList.remove("on"); }
+function syncComposerCopy(){
+  const gig = $("#cSection").value === "gigs";
+  const question = $("#cSection").value === "questions";
+  $("#cEyebrow").textContent = question ? "Ask a question" : gig ? "Post a gig" : "Post a project";
+  $("#cHeading").textContent = question ? "What do you need answered?" : gig ? "What is the gig, and what does the helper get back?" : "What are you building, and what would help?";
+  $("#cSubmit").textContent = question ? "Post this question" : gig ? "Post this gig" : "Post this project";
+}
 function openComposer(sec){
   if(!state.verified){ openGate(); return; }
   if(sec) $("#cSection").value = sec;
+  syncComposerCopy();
   $("#composer").classList.add("on");
   $("#cWarn").innerHTML = "";
 }
@@ -358,7 +366,7 @@ function fillSelects(){
 
 function projectCard(p){
   return `<button class="proj" type="button" data-open="${esc(p.id)}">
-    <div class="meta"><span class="pill sample">Sample project</span><span class="pill">${esc(SECTIONS[p.sec].title)}</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">${p.sec==="gigs" ? "Sample gig" : "Sample project"}</span><span class="pill">${esc(SECTIONS[p.sec].title)}</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h3>${esc(p.title)}</h3>
     <p>${esc(p.owner)}</p>
     <div class="meta">
@@ -449,7 +457,7 @@ function viewSection(sec, filter){
     <h2>${s.title}</h2>
     <p class="muted">${s.blurb}</p>
     <div class="actions" style="margin-top:14px">
-      <button class="btn primary sm" type="button" data-post="${sec}">${sec==="questions" ? "Ask a question" : "Post a project here"}</button>
+      <button class="btn primary sm" type="button" data-post="${sec}">${sec==="questions" ? "Ask a question" : sec==="gigs" ? "Post a gig" : "Post a project here"}</button>
     </div>
     <div class="filters">
       <button class="chip ${!filter?"on":""}" type="button" data-filter="">All</button>
@@ -497,7 +505,7 @@ function viewProject(id){
   return `
   <section class="detail"><div class="wrap">
     <a class="backlink" href="#/${p.sec}">Back to ${esc(SECTIONS[p.sec].title)}</a>
-    <div class="meta"><span class="pill sample">Sample project</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">${p.sec==="gigs" ? "Sample gig" : "Sample project"}</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h1>${esc(p.title)}</h1>
     <p class="muted">${esc(p.owner)}</p>
     <p>${esc(p.story)}</p>
@@ -652,6 +660,7 @@ $("#gGo").onclick = () => {
 };
 $("#gPeek").onclick = () => { state.preview = true; save(); closeGate(); };
 $("#newNeed").onclick = () => openComposer();
+$("#cSection").onchange = syncComposerCopy;
 $("#cClose").onclick = closeComposer;
 $("#cSubmit").onclick = () => {
   const title = $("#cTitle").value.trim();
