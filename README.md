@@ -7,8 +7,8 @@ This repository is a static site: `index.html` is the whole app. There is no bac
 ## What this demo does
 
 - States why the platform exists on the first screen.
-- Keeps the section navigation, demo verification, and project posting.
-- Lets a helper open a sample project, choose a way to help, confirm what they get back, and see the offer on that project.
+- Keeps the section tabs in a horizontal row on desktop and phone, demo verification, and project posting.
+- Lets a helper open a question and post an answer, and open a sample project, choose a way to help, confirm what they get back, and see the offer on that project.
 
 ## Honesty limits
 

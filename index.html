@@ -48,18 +48,17 @@ header{position:sticky;top:0;z-index:40;background:rgba(12,11,9,.86);backdrop-fi
 .nav{display:flex;align-items:center;gap:18px;min-height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:550;white-space:nowrap}
 .mark{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#1c1913;border:1px solid var(--line2);color:var(--gold);font-family:Fraunces,serif}
-.nav nav{display:flex;gap:16px;flex:1;flex-wrap:wrap}
-.nav nav a{font-size:13.5px;color:var(--dim)}
+.nav nav{display:flex;gap:16px;flex:1;flex-wrap:nowrap}
+.nav nav a{font-size:13.5px;color:var(--dim);white-space:nowrap}
 .nav nav a:hover,.nav nav a.on{color:var(--ink)}
 .right{display:flex;align-items:center;gap:8px;margin-left:auto}
-.menuBtn{display:none}
+.tabbar{display:none}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 15px;border:1px solid var(--line2);background:transparent;font-size:14px;font-weight:550}
 .btn:hover{background:rgba(255,255,255,.04)}
 .btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1408;border-color:transparent}
 .btn.ghost{color:var(--dim)}
 .btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
-.btn.menuBtn{display:none}
 .mobOnly{display:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
@@ -137,14 +136,12 @@ textarea{min-height:88px;resize:vertical}
 .fine{font-size:12.5px;color:var(--dimmer);line-height:1.5}
 .sheetActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 
-.drawer{display:none}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--dimmer);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 footer button,footer a{background:none;border:0;color:var(--dim);padding:0}
 footer button:hover,footer a:hover{color:var(--ink)}
 
 @media(max-width:860px){
   .nav nav{display:none}
-  .btn.menuBtn{display:inline-flex}
   .heroGrid,.two,.grid3,.cards{grid-template-columns:1fr}
   .hero{padding-top:28px}
   h1{font-size:42px}
@@ -155,8 +152,14 @@ footer button:hover,footer a:hover{color:var(--ink)}
   .btn.sm{padding:7px 8px}
   .deskOnly{display:none}
   .mobOnly{display:inline}
-  .drawer.on{display:block;position:fixed;inset:64px 0 0;z-index:50;background:rgba(12,11,9,.96);padding:18px 22px}
-  .drawer a,.drawer button{display:block;width:100%;text-align:left;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:18px}
+  .tabbar{display:block;position:relative;border-top:1px solid var(--line);background:rgba(12,11,9,.94)}
+  .tabbar nav{display:flex;gap:8px;overflow-x:auto;padding:10px 28px 10px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabbar nav::-webkit-scrollbar{display:none}
+  .tabbar a{flex:none;white-space:nowrap;font-size:13.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+  .tabbar a.on{color:#1a1408;background:var(--gold);border-color:var(--gold);font-weight:550}
+  .tabhint{position:absolute;right:0;top:0;bottom:0;width:42px;display:grid;place-items:center;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(12,11,9,.96) 46%);color:var(--gold2);font-size:18px}
+  .tabbar.at-end .tabhint{opacity:0}
   .row2{grid-template-columns:1fr}
   .kv div{grid-template-columns:1fr}
 }
@@ -176,22 +179,21 @@ footer button:hover,footer a:hover{color:var(--ink)}
       <a href="#/how" data-r="how">How it works</a>
     </nav>
     <div class="right">
-      <button class="btn sm ghost menuBtn" id="menuBtn" type="button">Menu</button>
       <span id="verifyState"></span>
       <button class="btn primary sm" id="newNeed" type="button"><span class="deskOnly">Post a project</span><span class="mobOnly">Post</span></button>
     </div>
   </div>
+  <div class="tabbar" id="tabbar">
+    <nav id="phoneTabs" aria-label="Sections">
+      <a href="#/questions" data-r="questions">Questions</a>
+      <a href="#/build" data-r="build">Build help</a>
+      <a href="#/access" data-r="access">Access</a>
+      <a href="#/gigs" data-r="gigs">Hands-on help</a>
+      <a href="#/how" data-r="how">How it works</a>
+    </nav>
+    <span class="tabhint" aria-hidden="true">›</span>
+  </div>
 </header>
-<div class="drawer" id="drawer">
-  <a href="#/questions">Questions</a>
-  <a href="#/build">Build help</a>
-  <a href="#/access">Access</a>
-  <a href="#/gigs">Hands-on help</a>
-  <a href="#/how">How it works</a>
-  <a href="#/trust">Trust and rules</a>
-  <a href="#/notes">Prototype notes</a>
-  <button type="button" id="drawerClose">Close menu</button>
-</div>
 
 <main id="app"></main>
 
@@ -271,7 +273,7 @@ const BACK = {
   belief: "A chance to back work they believe in"
 };
 const SECTIONS = {
-  questions: {n:"01", title:"Questions", blurb:"A specific question from someone doing the work. A helper answers because they have done it, not because the asker has an audience."},
+  questions: {n:"01", title:"Questions", blurb:"A Q&A section. Open a question, read the answers, and write an answer if you have done the thing."},
   build: {n:"02", title:"Build help", blurb:"Scope, a second look, a contact, or a pair of hands on something being built."},
   access: {n:"03", title:"Access", blurb:"API keys, a seat, compute, or another tool a project is blocked on. Access is offered, not sold as a course."},
   gigs: {n:"04", title:"Hands-on help", blurb:"A short, concrete task. The helper is never charged to take part."}
@@ -282,11 +284,11 @@ const SPAM = ["course","masterclass","passive income","guaranteed","dm me","link
 const SEED = [
   {id:"p1", sec:"access", title:"Sandbox key to finish a clinic intake demo", owner:"Sample builder · A. Cole, NC", when:"week", needs:["access","knowledge"], back:"credit", story:"A two-person shop has a working intake form and needs one week of sandbox API access to test it with sample records. This is sample data for the prototype.", offers:[{by:"Sample helper · M. Hale", help:"access", back:"credit", note:"Can lend a sandbox key for the demo week."}]},
   {id:"p2", sec:"build", title:"Second look at a dispatch board for 12 drivers", owner:"Sample builder · R. Nguyen, OH", when:"flexible", needs:["collab","knowledge"], back:"collab", story:"The board is designed. The builder wants a collaborator who has shipped a small operations tool. Sample project.", offers:[]},
-  {id:"p3", sec:"questions", title:"Webhook order on a sample Stripe Connect payout flow", owner:"Sample builder · L. Brooks, TX", when:"today", needs:["knowledge"], back:"thanks", story:"Transfers work in the sample app. The webhook order does not. Looking for someone who has shipped payouts. Sample question.", offers:[]},
+  {id:"p3", sec:"questions", title:"Webhook order on a sample Stripe Connect payout flow", owner:"Sample builder · L. Brooks, TX", when:"today", needs:["knowledge"], back:"thanks", story:"Transfers work in the sample app. The webhook order does not. Looking for someone who has shipped payouts. Sample question.", offers:[], answers:[{by:"Sample helper · M. Hale", text:"Log the event id and ignore a transfer event that arrives before its payout is stored. Sample answer."}]},
   {id:"p4", sec:"gigs", title:"Half day modeling sample warehouse tables", owner:"Sample builder · K. Shah, IL", when:"week", needs:["time","tools"], back:"credit", story:"A short modeling pass on sample tables before a demo. Sample task.", offers:[]},
   {id:"p5", sec:"access", title:"Small demo stake for a sensor retrofit sample run", owner:"Sample builder · D. Ortiz, AZ", when:"flexible", needs:["money","collab"], back:"share", story:"A sample hardware project wants a small demo stake to show the backing flow. No real money moves, and no return is promised.", offers:[]},
   {id:"p6", sec:"build", title:"Scope check before a two-week prototype sprint", owner:"Sample builder · P. Singh, WA", when:"week", needs:["knowledge","time"], back:"belief", story:"The builder wants someone who has scoped a prototype to say what to cut. Sample project.", offers:[]},
-  {id:"p7", sec:"questions", title:"What a small eval set should cover for 400 sample docs", owner:"Sample builder · N. Patel, GA", when:"flexible", needs:["knowledge"], back:"thanks", story:"A retrieval demo needs a sane eval set. Sample question.", offers:[]},
+  {id:"p7", sec:"questions", title:"What a small eval set should cover for 400 sample docs", owner:"Sample builder · N. Patel, GA", when:"flexible", needs:["knowledge"], back:"thanks", story:"A retrieval demo needs a sane eval set. Sample question.", offers:[], answers:[]},
   {id:"p8", sec:"gigs", title:"Read a sample contractor agreement before a demo signature", owner:"Sample builder · E. Walsh, NY", when:"today", needs:["knowledge","time"], back:"credit", story:"A short read of a sample agreement. Not legal advice, and not a real contract. Sample task.", offers:[]}
 ];
 
@@ -295,22 +297,34 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const load = () => {
   try { return JSON.parse(localStorage.getItem(STORE) || "{}"); } catch { return {}; }
 };
-let state = Object.assign({verified:false, preview:false, state:"", zip:"", projects:[], offers:[]}, load());
+let state = Object.assign({verified:false, preview:false, state:"", zip:"", projects:[], offers:[], answers:[]}, load());
 const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 
 function allProjects(){
   const posted = state.projects || [];
   const offers = state.offers || [];
+  const answers = state.answers || [];
   return [...posted, ...SEED].map(p => ({
     ...p,
-    offers: [...(p.offers||[]), ...offers.filter(o => o.projectId === p.id)]
+    offers: [...(p.offers||[]), ...offers.filter(o => o.projectId === p.id)],
+    answers: [...(p.answers||[]), ...answers.filter(a => a.projectId === p.id)]
   }));
 }
 function projectById(id){ return allProjects().find(p => p.id === id); }
 function whenLabel(w){ return w==="today" ? "Needed today" : w==="week" ? "This week" : "Flexible"; }
 
 function setNav(route){
-  document.querySelectorAll("#navlinks a").forEach(a => a.classList.toggle("on", a.dataset.r === route));
+  document.querySelectorAll("#navlinks a, #phoneTabs a").forEach(a => a.classList.toggle("on", a.dataset.r === route));
+  const active = document.querySelector("#phoneTabs a.on");
+  if(active) active.scrollIntoView({inline:"center", block:"nearest", behavior:"instant"});
+  updateTabHint();
+}
+function updateTabHint(){
+  const bar = $("#tabbar");
+  const tabs = $("#phoneTabs");
+  if(!bar || !tabs) return;
+  const more = tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft > 8;
+  bar.classList.toggle("at-end", !more);
 }
 function paintVerify(){
   $("#verifyState").innerHTML = state.verified
@@ -413,6 +427,16 @@ function viewHome(){
   </div></section>`;
 }
 
+function questionCard(p){
+  const n = (p.answers || []).length;
+  return `<button class="proj" type="button" data-open="${esc(p.id)}">
+    <div class="meta"><span class="pill sample">Sample question</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <h3>${esc(p.title)}</h3>
+    <p>${esc(p.owner)}</p>
+    <div class="meta"><span class="pill">${n} answer${n===1?"":"s"}</span><span class="pill back">Open to answer</span></div>
+  </button>`;
+}
+
 function viewSection(sec, filter){
   const s = SECTIONS[sec];
   let rows = allProjects().filter(p => p.sec === sec);
@@ -425,21 +449,50 @@ function viewSection(sec, filter){
     <h2>${s.title}</h2>
     <p class="muted">${s.blurb}</p>
     <div class="actions" style="margin-top:14px">
-      <button class="btn primary sm" type="button" data-post="${sec}">Post a project here</button>
+      <button class="btn primary sm" type="button" data-post="${sec}">${sec==="questions" ? "Ask a question" : "Post a project here"}</button>
     </div>
     <div class="filters">
       <button class="chip ${!filter?"on":""}" type="button" data-filter="">All</button>
       <button class="chip ${filter==="today"?"on":""}" type="button" data-filter="today">Needed today</button>
       <button class="chip ${filter==="week"?"on":""}" type="button" data-filter="week">This week</button>
-      <button class="chip ${filter==="share"?"on":""}" type="button" data-filter="share">Open to a demo stake or share</button>
+      ${sec==="questions" ? "" : `<button class="chip ${filter==="share"?"on":""}" type="button" data-filter="share">Open to a demo stake or share</button>`}
     </div>
-    <div class="cards">${rows.length ? rows.map(projectCard).join("") : `<p class="muted">No sample projects match this filter.</p>`}</div>
+    <div class="cards">${rows.length ? rows.map(sec==="questions" ? questionCard : projectCard).join("") : `<p class="muted">Nothing matches this filter.</p>`}</div>
+  </div></section>`;
+}
+
+function viewQuestion(p){
+  const answers = p.answers || [];
+  return `
+  <section class="detail"><div class="wrap">
+    <a class="backlink" href="#/questions">Back to Questions</a>
+    <div class="meta"><span class="pill sample">Sample question</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <h1>${esc(p.title)}</h1>
+    <p class="muted">${esc(p.owner)}</p>
+    <p>${esc(p.story)}</p>
+    <div class="box" style="margin-top:16px">
+      <div class="mono">Answers</div>
+      <div id="answerList">
+        ${answers.length ? answers.map(a => `<div class="offer"><b>${esc(a.by)}</b><div>${esc(a.text)}</div></div>`).join("") : `<p class="muted">No answers yet. A helper can write the first one.</p>`}
+      </div>
+    </div>
+    <div class="box" style="margin-top:12px" id="answerBox">
+      <div class="mono">Answer this question</div>
+      <label class="f" for="answerText">Your answer</label>
+      <textarea id="answerText" placeholder="Say what you have actually done, and what the asker should try."></textarea>
+      <div id="answerWarn"></div>
+      <div class="sheetActions">
+        <button class="btn primary" type="button" id="postAnswer">Post answer</button>
+      </div>
+      <p class="fine">Demo only. The answer stays in this browser. Helpers are not charged to answer.</p>
+    </div>
   </div></section>`;
 }
 
 function viewProject(id){
   const p = projectById(id);
   if(!p) return `<section class="detail"><div class="wrap"><p>That project is not in this demo.</p><a class="btn" href="#/">Back home</a></div></section>`;
+  if(p.sec === "questions") return viewQuestion(p);
   const chosen = state.draft && state.draft.projectId === id ? state.draft : {help:"", back:p.back, step:1};
   return `
   <section class="detail"><div class="wrap">
@@ -523,8 +576,8 @@ function viewNotes(){
 function route(){
   const raw = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];
   const [head, tail] = raw.split("/");
-  setNav(head);
-  $("#drawer").classList.remove("on");
+  const opened = head === "p" ? projectById(tail) : null;
+  setNav(opened ? opened.sec : head);
   const app = $("#app");
   if(head === "home" || head === "") app.innerHTML = viewHome();
   else if(SECTIONS[head]) app.innerHTML = viewSection(head, state.filter || "");
@@ -565,11 +618,21 @@ function bindView(){
   };
   const again = $("#offerAgain"); if(again) again.onclick = () => { state.draft = null; route(); };
   const notesReset = $("#notesReset"); if(notesReset) notesReset.onclick = resetDemo;
+  const postAnswer = $("#postAnswer"); if(postAnswer) postAnswer.onclick = () => {
+    if(!state.verified){ openGate(); return; }
+    const text = ($("#answerText") && $("#answerText").value.trim()) || "";
+    if(!text) return $("#answerWarn").innerHTML = `<div class="warn">Write the answer first.</div>`;
+    const id = location.hash.split("/")[2];
+    state.answers = state.answers || [];
+    state.answers.push({projectId:id, by:"You · demo helper", text});
+    save(); route();
+    const list = $("#answerList"); if(list) list.scrollIntoView({behavior:"smooth", block:"center"});
+  };
 }
 
 function resetDemo(){
   localStorage.removeItem(STORE);
-  state = {verified:false, preview:false, state:"", zip:"", projects:[], offers:[], filter:"", draft:null};
+  state = {verified:false, preview:false, state:"", zip:"", projects:[], offers:[], answers:[], filter:"", draft:null};
   location.hash = "#/";
   openGate();
   route();
@@ -585,6 +648,7 @@ $("#gGo").onclick = () => {
   state.verified = true; state.preview = true; state.state = st; state.zip = zip; save();
   closeGate(); paintVerify();
   if(state.draft && state.draft.help && location.hash.startsWith("#/p/")){ state.draft.step = 2; route(); }
+  else if(location.hash.startsWith("#/p/")) route();
 };
 $("#gPeek").onclick = () => { state.preview = true; save(); closeGate(); };
 $("#newNeed").onclick = () => openComposer();
@@ -606,13 +670,13 @@ $("#cSubmit").onclick = () => {
   $("#cTitle").value = ""; $("#cText").value = "";
   location.hash = "#/p/" + id;
 };
-$("#menuBtn").onclick = () => $("#drawer").classList.toggle("on");
-$("#drawerClose").onclick = () => $("#drawer").classList.remove("on");
 $("#resetDemo").onclick = resetDemo;
+$("#phoneTabs").addEventListener("scroll", updateTabHint);
+window.addEventListener("resize", updateTabHint);
 $("#composer").addEventListener("click", e => { if(e.target.id === "composer") closeComposer(); });
 $("#gate").addEventListener("click", e => { if(e.target.id === "gate" && state.preview) closeGate(); });
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ closeComposer(); if(state.preview || state.verified) closeGate(); $("#drawer").classList.remove("on"); }
+  if(e.key === "Escape"){ closeComposer(); if(state.preview || state.verified) closeGate(); }
 });
 window.addEventListener("hashchange", () => { state.filter = ""; route(); window.scrollTo(0,0); });
 route();
