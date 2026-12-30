@@ -157,7 +157,12 @@ textarea{min-height:88px;resize:vertical}
 .chat{display:grid;gap:8px;margin-top:10px}
 .msg{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .msg b{display:block;font-size:13px}
-.rolebtn{white-space:nowrap}
+.rolebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0 10px;border-top:1px solid var(--line)}
+.rolebar > span{font-size:13px;color:var(--dim);white-space:nowrap}
+.rolebar .seg{flex:1}
+.rolebar .seg button{position:relative;z-index:1;border:0;background:transparent;border-radius:9px;padding:6px 11px;color:var(--dim);white-space:nowrap}
+.rolebar .seg button.on{color:#1a1408;font-weight:550}
+.askrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 #projectFields[hidden],#questionFields[hidden],#askFields[hidden]{display:none}
 .shareRow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .shareRow:first-child{border-top:0}
@@ -178,6 +183,8 @@ footer button:hover,footer a:hover{color:var(--ink)}
   .btn.sm{padding:7px 8px}
   .deskOnly{display:none}
   .mobOnly{display:inline}
+  .rolebar{padding:8px 16px 10px}
+  .rolebar .seg{overflow-x:auto}
   .tabbar{display:block;position:relative;border-top:1px solid var(--line);background:rgba(12,11,9,.94);padding:8px 0}
   .tabbar nav{display:flex;gap:2px;overflow-x:auto;margin:0 12px;padding:3px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .tabbar nav::-webkit-scrollbar{display:none}
@@ -206,8 +213,16 @@ footer button:hover,footer a:hover{color:var(--ink)}
     </nav>
     <div class="right">
       <span id="verifyState"></span>
-      <button class="btn sm rolebtn" id="roleBtn" type="button">Helper</button>
       <button class="btn primary sm" id="newNeed" type="button"><span class="deskOnly">Post a project</span><span class="mobOnly">Post</span></button>
+    </div>
+  </div>
+  <div class="wrap rolebar" id="roleSwitch">
+    <span>Viewing as</span>
+    <div class="seg" role="group" aria-label="Viewing as">
+      <span class="segThumb" id="roleThumb"></span>
+      <button type="button" data-role="helper">Helper</button>
+      <button type="button" data-role="helper2">Second helper</button>
+      <button type="button" data-role="poster">Poster</button>
     </div>
   </div>
   <div class="tabbar" id="tabbar">
@@ -281,16 +296,9 @@ footer button:hover,footer a:hover{color:var(--ink)}
       <input id="cTitle" type="text" placeholder="Clinic intake demo for a two-person shop">
       <label class="f" for="cText">What is blocked</label>
       <textarea id="cText" placeholder="The working demo needs a sandbox API key for one week so the intake form can be tested."></textarea>
-      <div id="askFields">
-        <label class="f" for="cAsk1">First ask</label>
-        <input id="cAsk1" type="text" placeholder="$1,000 seed money">
-        <label class="f" for="cPct1">Reward for that ask, demo percent</label>
-        <input id="cPct1" type="text" inputmode="decimal" placeholder="8">
-        <label class="f" for="cAsk2">Second ask, optional</label>
-        <input id="cAsk2" type="text" placeholder="Anthropic subscription, sponsored or paid for by the helper">
-        <label class="f" for="cPct2">Reward for the second ask, demo percent</label>
-        <input id="cPct2" type="text" inputmode="decimal" placeholder="2">
-      </div>
+      <div id="askFields"></div>
+      <div class="sheetActions"><button class="btn sm" type="button" id="addAsk">Add another ask</button></div>
+      <p class="fine">Leave the percent blank and that helper gets named credit on the project.</p>
       <label class="f" for="cWhen">When</label>
       <select id="cWhen">
         <option value="today">Today</option>
@@ -307,7 +315,7 @@ footer button:hover,footer a:hover{color:var(--ink)}
 </div>
 
 <script>
-const STORE = "sk.v3";
+const STORE = "sk.v4";
 const FEE = 3;
 const HELP = {
   knowledge: "Knowledge",
@@ -343,17 +351,17 @@ const SEED = [
   {id:"p6", sec:"build", title:"Scope check before a two-week prototype sprint", owner:"Sample builder · P. Singh, WA", when:"week", needs:["knowledge","time"], back:"belief", story:"The builder wants someone who has scoped a prototype to say what to cut. Sample project.", offers:[]},
   {id:"p7", sec:"questions", title:"What a small eval set should cover for 400 sample docs", owner:"Sample builder · N. Patel, GA", when:"flexible", needs:["knowledge"], back:"thanks", story:"A retrieval demo needs a sane eval set. Sample question.", offers:[], answers:[]},
   {id:"p8", sec:"gigs", title:"Same-day gig: pack and label a sample parts order", owner:"Sample builder · E. Walsh, NY", when:"today", needs:["time"], back:"thanks", story:"A short gig. Pack six sample parts, label the box, and confirm the count. Sample gig, not a live job.", offers:[], completed:true, paid:40},
-  {id:"p9", sec:"build", title:"Seed money and a sponsored Anthropic subscription", owner:"Sample poster · R. Hale, NC", when:"flexible", needs:["money","access"], back:"share", story:"Sample post for the investor demo. One ask is $1,000 in seed money. The other is an Anthropic subscription sponsored or paid for by the helper, because sharing an account usually breaks the provider terms. No real money moves.", offers:[], asks:[
-    {id:"seed", label:"$1,000 seed money", reward:"The demo percentage the poster set", percent:8},
-    {id:"sub", label:"Anthropic subscription, sponsored or paid for by the helper", reward:"2% for sponsoring or paying for the subscription", percent:2}
+  {id:"p9", sec:"build", title:"Seed money and an Anthropic subscription", owner:"Sample poster · R. Hale, NC", when:"flexible", needs:["money","access"], back:"share", story:"R. Hale needs $1,000 to keep a small project moving, and an Anthropic subscription for the work. Whoever takes the subscription pays for it, since sharing one login usually breaks the provider's terms. Sample project. No real money moves.", offers:[], asks:[
+    {id:"seed", label:"$1,000 seed money", reward:"8% of the demo share", percent:8},
+    {id:"sub", label:"Anthropic subscription, paid for by the helper", reward:"2% of the demo share", percent:2}
   ]},
   {id:"mine1", sec:"questions", title:"Can a sample webhook retry without double-counting a payout?", owner:"You · posted in this demo", when:"today", needs:["knowledge"], back:"thanks", story:"A sample question posted by the demo viewer, so canceling a post can be shown.", offers:[], answers:[], mine:true}
 ];
 
 const SEED_CHAT = {
   p9: [
-    {by:"Sample poster · R. Hale", text:"Two asks on this sample. The seed percentage is the one I set. The subscription is sponsored or paid for by the helper."},
-    {by:"Sample helper · M. Chen", text:"I can sponsor the subscription if the 2% still stands."}
+    {by:"Sample poster · R. Hale", text:"Two asks here. I set 8% for the seed money. The subscription is 2%, and the helper pays for it."},
+    {by:"Sample helper · M. Chen", text:"I can pay for the subscription if the 2% still stands."}
   ],
   p3: [
     {by:"Sample helper · M. Hale", text:"Log the event id and ignore a transfer event that arrives before its payout is stored. Sample answer."}
@@ -395,6 +403,21 @@ function isPoster(p){
   return state.role === "poster" || !!p.mine;
 }
 function pct(n){ return Number(n) || 0; }
+function viewerName(){
+  if(state.role === "poster") return "You · poster";
+  if(state.role === "helper2") return "You · second helper";
+  return "You · helper";
+}
+function canHelp(){ return state.role === "helper" || state.role === "helper2"; }
+function rewardText(percent){
+  const n = pct(percent);
+  return n > 0 && n < 100 ? n + "% of the demo share" : "Named credit on the project";
+}
+function roleLine(){
+  if(state.role === "poster") return "You are viewing as the poster. Approve or decline a percentage request here.";
+  if(state.role === "helper2") return "You are viewing as a second helper. You can fulfill an ask the first helper did not take.";
+  return "You are viewing as a helper. Switch to Poster to approve a percentage request, or to Second helper to fulfill a different ask.";
+}
 function projectById(id){ return allProjects().find(p => p.id === id); }
 function whenLabel(w){ return w==="today" ? "Needed today" : w==="week" ? "This week" : "Flexible"; }
 
@@ -412,7 +435,7 @@ function setNav(route){
 }
 function moveThumb(nav, thumb){
   if(!nav || !thumb) return;
-  const on = nav.querySelector("a.on");
+  const on = nav.querySelector("a.on, button.on");
   if(!on || getComputedStyle(nav).display === "none"){ thumb.style.opacity = "0"; return; }
   const nr = nav.getBoundingClientRect();
   const r = on.getBoundingClientRect();
@@ -423,6 +446,7 @@ function moveThumb(nav, thumb){
 function moveThumbs(){
   moveThumb($("#navlinks"), $("#deskThumb"));
   moveThumb($("#phoneTabs"), $("#phoneThumb"));
+  moveThumb($("#roleSwitch .seg"), $("#roleThumb"));
 }
 function updateTabHint(){
   const bar = $("#tabbar");
@@ -452,19 +476,38 @@ function syncComposerCopy(){
   const question = $("#cSection").value === "questions";
   $("#cEyebrow").textContent = question ? "Ask a question" : gig ? "Post a gig" : "Post a project";
   $("#cHeading").textContent = question ? "What do you need answered?" : gig ? "What is the gig, and what does the helper get back?" : "What are you building, and what would help?";
-  $("#cLead").textContent = question ? "A question only needs the question. Cancel leaves without posting." : "Say the work, each ask, and the demo reward for that ask. Cancel leaves without posting.";
+  $("#cLead").textContent = question ? "A question only needs the question. Cancel leaves without posting." : "Say the work and each ask. Add a percent, or leave it blank and the helper gets named credit.";
   $("#cSubmit").textContent = question ? "Post this question" : gig ? "Post this gig" : "Post this project";
   $("#questionFields").hidden = !question;
   $("#projectFields").hidden = question;
 }
 function paintRole(){
-  const btn = $("#roleBtn");
-  if(btn) btn.textContent = state.role === "poster" ? "Poster" : "Helper";
+  document.querySelectorAll("#roleSwitch [data-role]").forEach(b => b.classList.toggle("on", b.dataset.role === state.role));
+  requestAnimationFrame(moveThumbs);
+}
+function askRow(i, ask){
+  return `<div class="askrow" data-askrow>
+    <label class="f">Ask ${i + 1}</label>
+    <input class="cAsk" type="text" placeholder="${i ? "Another thing this project needs" : "$1,000 seed money"}" value="${esc(ask && ask.label || "")}">
+    <label class="f">Demo percent, optional</label>
+    <input class="cPct" type="text" inputmode="decimal" placeholder="Leave blank for named credit" value="${ask && ask.percent ? esc(ask.percent) : ""}">
+  </div>`;
+}
+function readAskDraft(){
+  return [...document.querySelectorAll("#askFields [data-askrow]")].map(row => ({
+    label: row.querySelector(".cAsk").value,
+    percent: row.querySelector(".cPct").value
+  }));
+}
+function renderAskFields(rows){
+  const list = rows && rows.length ? rows : [{label:"", percent:""}, {label:"", percent:""}];
+  $("#askFields").innerHTML = list.map((ask, i) => askRow(i, ask)).join("");
 }
 function openComposer(sec){
   if(!state.verified){ openGate(); return; }
   if(sec) $("#cSection").value = sec;
   syncComposerCopy();
+  if($("#cSection").value !== "questions") renderAskFields();
   $("#composer").classList.add("on");
   $("#cWarn").innerHTML = "";
 }
@@ -476,7 +519,7 @@ function fillSelects(){
 
 function projectCard(p){
   return `<button class="proj" type="button" data-open="${esc(p.id)}">
-    <div class="meta"><span class="pill sample">${p.sec==="gigs" ? "Sample gig" : "Sample project"}</span><span class="pill">${esc(SECTIONS[p.sec].title)}</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">Sample</span><span class="pill">${esc(SECTIONS[p.sec].title)}</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h3>${esc(p.title)}</h3>
     <p>${esc(p.owner)}</p>
     <div class="meta">
@@ -527,7 +570,7 @@ function viewHome(){
   </div></section>
 
   <section class="band"><div class="wrap">
-    <div class="sectionhead"><h2>Four ways in</h2><p class="muted">Same sections as the earlier prototype, rewritten as projects and people worth backing.</p></div>
+    <div class="sectionhead"><h2>Four ways in</h2><p class="muted">Questions, build help, access, and short gigs.</p></div>
     <div class="cards">
       ${Object.entries(SECTIONS).map(([k,s]) => `
         <a class="card" href="#/${k}">
@@ -540,7 +583,7 @@ function viewHome(){
 
   <section class="band"><div class="wrap">
     <h2>Sample projects</h2>
-    <p class="muted">These people and projects are sample data, labeled so an investor can tell them from a live network.</p>
+    <p class="muted">These people and projects are samples, so you can try the flow before a live network exists.</p>
     <div class="cards" style="margin-top:16px">${featured.map(projectCard).join("")}</div>
   </div></section>`;
 }
@@ -548,7 +591,7 @@ function viewHome(){
 function questionCard(p){
   const n = chatFor(p.id).length;
   return `<button class="proj" type="button" data-open="${esc(p.id)}">
-    <div class="meta"><span class="pill sample">Sample question</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">Sample</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h3>${esc(p.title)}</h3>
     <p>${esc(p.owner)}</p>
     <div class="meta"><span class="pill">${n} repl${n===1?"y":"ies"}</span><span class="pill back">Open to reply</span></div>
@@ -589,7 +632,8 @@ function chatBlock(p){
     <label class="f" for="chatText">Reply</label>
     <textarea id="chatText" placeholder="Write a reply in this demo chat."></textarea>
     <div class="sheetActions"><button class="btn primary" type="button" id="sendChat">Send reply</button></div>
-    <p class="fine">Sample chat. A sample reply may arrive after you open the post. Nothing is sent to a server.</p>
+    ${p.id === "p9" && !(p.asks || []).some(a => a.id === "sub" && a.fulfilledBy) ? `<div class="sheetActions"><button class="btn sm" type="button" id="chenTakes">M. Chen pays for the subscription</button></div>` : ""}
+    <p class="fine">This chat stays in this browser. A sample reply may arrive after you open the post.</p>
   </div>`;
 }
 function agreementBlock(p){
@@ -601,11 +645,17 @@ function agreementBlock(p){
   const posterShare = Math.max(0, 100 - helperTotal);
   const rows = [[p.owner, posterShare], ...Object.entries(helpers)];
   const sum = rows.reduce((s,r) => s + r[1], 0);
+  const people = rows.map(r => r[0]);
   return `<div class="box" style="margin-top:12px" id="agreement">
     <div class="mono">Demo agreement</div>
     <p>Each person's share of future demo revenue from this project. The shares add up to ${sum}%.</p>
-    ${rows.map(([name, share]) => `<div class="shareRow"><span>${esc(name)}${name===p.owner ? "" : " · " + asks.filter(a => a.fulfilledBy===name && pct(a.percent)).map(a => esc(a.label) + " " + pct(a.percent) + "%").join(", ")}</span><b>${share}%</b></div>`).join("")}
+    ${rows.map(([name, share]) => {
+      const mine = asks.filter(a => a.fulfilledBy === name);
+      const detail = mine.map(a => esc(a.label) + (pct(a.percent) ? " " + pct(a.percent) + "%" : " · named credit")).join(", ");
+      return `<div class="shareRow"><span>${esc(name)}${name===p.owner || !detail ? "" : " · " + detail}</span><b>${share}%</b></div>`;
+    }).join("")}
     <div class="shareRow"><span>Total</span><b>${sum}%</b></div>
+    <p>This demo agreement was sent to ${people.map(esc).join(", ")}.</p>
     <p class="fine">Demo only. No payment is collected and no return is promised. Real revenue shares would need legal review.</p>
   </div>`;
 }
@@ -628,10 +678,10 @@ function asksBlock(p){
       const pending = proposals.find(x => x.askId === a.id && x.status === "pending");
       return `<div class="ask" data-ask="${esc(a.id)}">
         <b>${esc(a.label)}</b>
-        <div class="muted">${esc(a.reward)}${a.percent ? " · " + a.percent + "% demo share" : ""}</div>
+        <div class="muted">${esc(a.reward || rewardText(a.percent))}</div>
         <div class="muted">${a.fulfilledBy ? "Fulfilled by " + esc(a.fulfilledBy) : "Open"}</div>
-        ${!a.fulfilledBy && state.role !== "poster" ? `<div class="sheetActions"><button class="btn primary sm" type="button" data-fulfill="${esc(a.id)}">Fulfill</button></div>` : ""}
-        ${!a.fulfilledBy && a.percent && state.role !== "poster" ? `<label class="f" for="pct-${esc(a.id)}">Propose a different percentage</label><input id="pct-${esc(a.id)}" inputmode="decimal" placeholder="${a.percent}"><div class="sheetActions"><button class="btn sm" type="button" data-propose="${esc(a.id)}">Submit percentage request</button></div>` : ""}
+        ${!a.fulfilledBy && canHelp() ? `<div class="sheetActions"><button class="btn primary sm" type="button" data-fulfill="${esc(a.id)}">Fulfill</button></div>` : ""}
+        ${!a.fulfilledBy && a.percent && canHelp() ? `<label class="f" for="pct-${esc(a.id)}">Propose a different percentage</label><input id="pct-${esc(a.id)}" inputmode="decimal" placeholder="${a.percent}"><div class="sheetActions"><button class="btn sm" type="button" data-propose="${esc(a.id)}">Submit percentage request</button></div>` : ""}
         ${pending ? `<p class="muted">Pending request: ${pending.percent}% from ${esc(pending.by)}.</p>` : ""}
         ${pending && isPoster(p) ? `<div class="sheetActions"><button class="btn primary sm" type="button" data-approve="${esc(pending.id)}">Approve</button><button class="btn sm" type="button" data-decline="${esc(pending.id)}">Decline</button></div>` : ""}
       </div>`;
@@ -648,7 +698,7 @@ function viewQuestion(p){
   return `
   <section class="detail"><div class="wrap">
     <a class="backlink" href="#/questions">Back to Questions</a>
-    <div class="meta"><span class="pill sample">${p.mine ? "Your question" : "Sample question"}</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">${p.mine ? "Your question" : "Sample"}</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h1>${esc(p.title)}</h1>
     <p class="muted">${esc(p.owner)}</p>
     <p>${esc(p.story)}</p>
@@ -664,7 +714,7 @@ function viewProject(id){
   return `
   <section class="detail"><div class="wrap">
     <a class="backlink" href="#/${p.sec}">Back to ${esc(SECTIONS[p.sec].title)}</a>
-    <div class="meta"><span class="pill sample">${p.sec==="gigs" ? "Sample gig" : "Sample project"}</span><span class="pill">${whenLabel(p.when)}</span></div>
+    <div class="meta"><span class="pill sample">Sample</span><span class="pill">${whenLabel(p.when)}</span></div>
     <h1>${esc(p.title)}</h1>
     <p class="muted">${esc(p.owner)}</p>
     <p>${esc(p.story)}</p>
@@ -673,7 +723,7 @@ function viewProject(id){
     ${agreementBlock(p)}
     ${feeBlock(p)}
     ${chatBlock(p)}
-    <p class="fine" style="margin-top:12px">Viewing as ${state.role === "poster" ? "the poster" : "a helper"}. Switch roles in the header to approve a percentage request. Demo only.</p>
+    <p class="fine" style="margin-top:12px">${roleLine()} Demo only.</p>
   </div></section>`;
 }
 
@@ -785,7 +835,7 @@ function bindView(){
     const id = location.hash.split("/")[2];
     const p = projectById(id);
     const note = ($("#offerNote") && $("#offerNote").value.trim()) || "";
-    state.offers.push({projectId:id, by:"You · demo helper", help:state.draft.help, back:p.back, note});
+    state.offers.push({projectId:id, by:viewerName(), help:state.draft.help, back:p.back, note});
     state.draft = {projectId:id, help:state.draft.help, back:p.back, step:3, note};
     save(); route();
     const list = $("#offerList"); if(list) list.scrollIntoView({behavior:"smooth", block:"center"});
@@ -799,17 +849,29 @@ function bindView(){
     const id = location.hash.split("/")[2];
     state.chats = state.chats || {};
     state.chats[id] = state.chats[id] || [];
-    state.chats[id].push({by: state.role === "poster" ? "You · demo poster" : "You · demo helper", text});
+    state.chats[id].push({by: viewerName(), text});
     save(); route();
   };
   document.querySelectorAll("[data-fulfill]").forEach(b => b.onclick = () => {
     if(!state.verified){ openGate(); return; }
+    if(!canHelp()) return;
     const id = location.hash.split("/")[2];
     state.asks = state.asks || {};
     state.asks[id] = state.asks[id] || {};
-    state.asks[id][b.dataset.fulfill] = Object.assign({}, state.asks[id][b.dataset.fulfill] || {}, {fulfilledBy: "You · demo helper"});
+    state.asks[id][b.dataset.fulfill] = Object.assign({}, state.asks[id][b.dataset.fulfill] || {}, {fulfilledBy: viewerName()});
     save(); route();
   });
+  const chenTakes = $("#chenTakes"); if(chenTakes) chenTakes.onclick = () => {
+    if(!state.verified){ openGate(); return; }
+    const id = location.hash.split("/")[2];
+    state.asks = state.asks || {};
+    state.asks[id] = state.asks[id] || {};
+    state.asks[id].sub = Object.assign({}, state.asks[id].sub || {}, {fulfilledBy: "Sample helper · M. Chen"});
+    state.chats = state.chats || {};
+    state.chats[id] = state.chats[id] || [];
+    state.chats[id].push({by:"Sample helper · M. Chen", text:"I'll pay for the subscription."});
+    save(); route();
+  };
   document.querySelectorAll("[data-propose]").forEach(b => b.onclick = () => {
     if(!state.verified){ openGate(); return; }
     const id = location.hash.split("/")[2];
@@ -817,7 +879,7 @@ function bindView(){
     const percent = Number(input && input.value);
     if(!percent || percent <= 0 || percent >= 100) return;
     state.proposals = state.proposals || [];
-    state.proposals.push({id:"pr"+Date.now(), projectId:id, askId:b.dataset.propose, percent, by:"You · demo helper", status:"pending"});
+    state.proposals.push({id:"pr"+Date.now(), projectId:id, askId:b.dataset.propose, percent, by: viewerName(), status:"pending"});
     save(); route();
   });
   document.querySelectorAll("[data-approve]").forEach(b => b.onclick = () => decideProposal(b.dataset.approve, true));
@@ -829,7 +891,7 @@ function bindView(){
     if(!text) return $("#answerWarn").innerHTML = `<div class="warn">Write the answer first.</div>`;
     const id = location.hash.split("/")[2];
     state.answers = state.answers || [];
-    state.answers.push({projectId:id, by:"You · demo helper", text});
+    state.answers.push({projectId:id, by:viewerName(), text});
     save(); route();
     const list = $("#answerList"); if(list) list.scrollIntoView({behavior:"smooth", block:"center"});
   };
@@ -858,7 +920,11 @@ function scheduleReply(id){
     state.chats[id].push({by:"Sample helper · J. Okonkwo", text:"Sample reply: I can look at this ask and say what I can fulfill."});
     save();
     const list = $("#chatList");
-    if(list) route();
+    if(list){
+      const empty = list.querySelector("p.muted");
+      if(empty) empty.remove();
+      list.insertAdjacentHTML("beforeend", `<div class="msg"><b>Sample helper · J. Okonkwo</b><div>Sample reply: I can look at this ask and say what I can fulfill.</div></div>`);
+    }
   }, 1400);
 }
 
@@ -884,8 +950,20 @@ $("#gGo").onclick = () => {
 };
 $("#gPeek").onclick = () => { state.preview = true; save(); closeGate(); };
 $("#newNeed").onclick = () => openComposer();
-$("#roleBtn").onclick = () => { state.role = state.role === "poster" ? "helper" : "poster"; save(); paintRole(); route(); };
-$("#cSection").onchange = syncComposerCopy;
+document.querySelectorAll("#roleSwitch [data-role]").forEach(b => b.onclick = () => {
+  state.role = b.dataset.role;
+  save(); paintRole(); route();
+});
+$("#cSection").onchange = () => {
+  syncComposerCopy();
+  if($("#cSection").value !== "questions" && !$("#askFields").children.length) renderAskFields();
+};
+$("#addAsk").onclick = () => {
+  const rows = readAskDraft();
+  if(rows.length >= 6) return $("#cWarn").innerHTML = `<div class="warn">This demo lists up to six asks.</div>`;
+  rows.push({label:"", percent:""});
+  renderAskFields(rows);
+};
 $("#cClose").onclick = closeComposer;
 $("#confirmNo").onclick = () => $("#confirm").classList.remove("on");
 $("#confirmYes").onclick = () => {
@@ -916,14 +994,22 @@ $("#cSubmit").onclick = () => {
   if(!title || !text) return $("#cWarn").innerHTML = `<div class="warn">Add a title and what is blocked.</div>`;
   if(SPAM.some(w => blob.includes(w))) return $("#cWarn").innerHTML = `<div class="warn">This reads like a course or funnel. Rewrite it as the project and the help it needs.</div>`;
   const asks = [];
-  const a1 = $("#cAsk1").value.trim(), p1 = Number($("#cPct1").value);
-  const a2 = $("#cAsk2").value.trim(), p2 = Number($("#cPct2").value);
-  if(a1) asks.push({id:"ask1", label:a1, reward:(p1? p1 + "% demo share" : "What the poster named"), percent:p1 || 0});
-  if(a2) asks.push({id:"ask2", label:a2, reward:(p2? p2 + "% demo share" : "What the poster named"), percent:p2 || 0});
+  const drafted = readAskDraft();
+  for(let i = 0; i < drafted.length; i++){
+    const label = drafted[i].label.trim();
+    const raw = String(drafted[i].percent || "").trim();
+    if(!label) continue;
+    const percent = raw ? Number(raw) : 0;
+    if(raw && (!percent || percent <= 0 || percent >= 100)) return $("#cWarn").innerHTML = `<div class="warn">Use a demo percent between 1 and 99, or leave it blank for named credit.</div>`;
+    asks.push({id:"ask" + (i + 1), label, reward: rewardText(percent), percent: percent || 0});
+  }
+  if(!asks.length) return $("#cWarn").innerHTML = `<div class="warn">Add at least one ask.</div>`;
+  const shareTotal = asks.reduce((s, a) => s + pct(a.percent), 0);
+  if(shareTotal >= 100) return $("#cWarn").innerHTML = `<div class="warn">Leave the poster a share. The ask percentages need to add up to less than 100.</div>`;
   state.projects.unshift({
     id, sec, title, owner:"You · posted in this demo", when:$("#cWhen").value,
     needs:["collab"], back:"share", asks,
-    story:text + " Posted in this browser for the prototype.", offers:[], mine:true
+    story:text, offers:[], mine:true
   });
   save(); closeComposer();
   $("#cTitle").value = ""; $("#cText").value = "";

@@ -9,7 +9,8 @@ This repository is a static site: `index.html` is the whole app. There is no bac
 - States why the platform exists on the first screen.
 - Keeps the section tabs in a horizontal row on desktop and phone, demo verification, and project posting.
 - Lets a helper open a question and post an answer, and open a sample project, choose a way to help, confirm what they get back, and see the offer on that project.
-- Lets a poster cancel their own post, open a group chat on each post, fulfill individual asks, request a percentage change, and see a demo agreement after the asks are fulfilled.
+- Lets a poster cancel their own post, open a group chat on each post, and list more than two asks. A blank percent gives that helper named credit.
+- Lets different helpers fulfill different asks. The header switches the view among Helper, Second helper, and Poster. After the asks are fulfilled, the demo agreement lists the poster and each helper, and says it was sent to all of them.
 
 ## Honesty limits
 
