@@ -48,11 +48,28 @@ header{position:sticky;top:0;z-index:40;background:rgba(12,11,9,.86);backdrop-fi
 .nav{display:flex;align-items:center;gap:18px;min-height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:550;white-space:nowrap}
 .mark{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#1c1913;border:1px solid var(--line2);color:var(--gold);font-family:Fraunces,serif}
-.nav nav{display:flex;gap:16px;flex:1;flex-wrap:nowrap}
+.nav nav{display:flex;gap:2px;flex:1;flex-wrap:nowrap}
 .nav nav a{font-size:13.5px;color:var(--dim);white-space:nowrap}
 .nav nav a:hover,.nav nav a.on{color:var(--ink)}
 .right{display:flex;align-items:center;gap:8px;margin-left:auto}
 .tabbar{display:none}
+.seg{position:relative;display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.seg a{position:relative;z-index:1;border-radius:9px;padding:6px 11px;color:var(--dim);transition:color .18s ease}
+.seg a.on{color:var(--ink);font-weight:550}
+.segThumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:9px;background:linear-gradient(180deg,rgba(240,215,162,.95),rgba(226,177,90,.88));box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 6px 16px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),opacity .18s ease}
+.seg a.on{color:#1a1408}
+main{overflow-x:clip}
+#app{transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .24s ease}
+#app.slide-out-left{transform:translateX(-42px);opacity:0}
+#app.slide-out-right{transform:translateX(42px);opacity:0}
+#app.slide-in-right,#app.slide-in-left{transition:none}
+#app.slide-in-right{transform:translateX(48px);opacity:0}
+#app.slide-in-left{transform:translateX(-48px);opacity:0}
+#app.slide-in-on{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s ease;transform:none;opacity:1}
+@media (prefers-reduced-motion:reduce){
+  .segThumb,#app,#app.slide-in-on{transition:none!important}
+  #app.slide-out-left,#app.slide-out-right,#app.slide-in-right,#app.slide-in-left{transform:none;opacity:1}
+}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 15px;border:1px solid var(--line2);background:transparent;font-size:14px;font-weight:550}
 .btn:hover{background:rgba(255,255,255,.04)}
@@ -152,11 +169,10 @@ footer button:hover,footer a:hover{color:var(--ink)}
   .btn.sm{padding:7px 8px}
   .deskOnly{display:none}
   .mobOnly{display:inline}
-  .tabbar{display:block;position:relative;border-top:1px solid var(--line);background:rgba(12,11,9,.94)}
-  .tabbar nav{display:flex;gap:8px;overflow-x:auto;padding:10px 28px 10px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabbar{display:block;position:relative;border-top:1px solid var(--line);background:rgba(12,11,9,.94);padding:8px 0}
+  .tabbar nav{display:flex;gap:2px;overflow-x:auto;margin:0 12px;padding:3px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .tabbar nav::-webkit-scrollbar{display:none}
-  .tabbar a{flex:none;white-space:nowrap;font-size:13.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:7px 12px}
-  .tabbar a.on{color:#1a1408;background:var(--gold);border-color:var(--gold);font-weight:550}
+  .tabbar a{flex:none;white-space:nowrap;font-size:13.5px;border:0;background:transparent;padding:7px 12px}
   .tabhint{position:absolute;right:0;top:0;bottom:0;width:42px;display:grid;place-items:center;pointer-events:none;
     background:linear-gradient(90deg,transparent,rgba(12,11,9,.96) 46%);color:var(--gold2);font-size:18px}
   .tabbar.at-end .tabhint{opacity:0}
@@ -171,7 +187,8 @@ footer button:hover,footer a:hover{color:var(--ink)}
 <header>
   <div class="wrap nav">
     <a class="logo" href="#/"><span class="mark">S</span> Someone Knows</a>
-    <nav id="navlinks">
+    <nav id="navlinks" class="seg">
+      <span class="segThumb" id="deskThumb"></span>
       <a href="#/questions" data-r="questions">Questions</a>
       <a href="#/build" data-r="build">Build help</a>
       <a href="#/access" data-r="access">Access</a>
@@ -184,7 +201,8 @@ footer button:hover,footer a:hover{color:var(--ink)}
     </div>
   </div>
   <div class="tabbar" id="tabbar">
-    <nav id="phoneTabs" aria-label="Sections">
+    <nav id="phoneTabs" class="seg" aria-label="Sections">
+      <span class="segThumb" id="phoneThumb"></span>
       <a href="#/questions" data-r="questions">Questions</a>
       <a href="#/build" data-r="build">Build help</a>
       <a href="#/access" data-r="access">Access</a>
@@ -313,11 +331,31 @@ function allProjects(){
 function projectById(id){ return allProjects().find(p => p.id === id); }
 function whenLabel(w){ return w==="today" ? "Needed today" : w==="week" ? "This week" : "Flexible"; }
 
+const TAB_ORDER = ["questions","build","access","gigs","how"];
+let shownRoute = null;
+let sliding = false;
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function setNav(route){
   document.querySelectorAll("#navlinks a, #phoneTabs a").forEach(a => a.classList.toggle("on", a.dataset.r === route));
   const active = document.querySelector("#phoneTabs a.on");
-  if(active) active.scrollIntoView({inline:"center", block:"nearest", behavior:"instant"});
+  if(active) active.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion() ? "instant" : "smooth"});
   updateTabHint();
+  requestAnimationFrame(moveThumbs);
+}
+function moveThumb(nav, thumb){
+  if(!nav || !thumb) return;
+  const on = nav.querySelector("a.on");
+  if(!on || getComputedStyle(nav).display === "none"){ thumb.style.opacity = "0"; return; }
+  const nr = nav.getBoundingClientRect();
+  const r = on.getBoundingClientRect();
+  thumb.style.opacity = "1";
+  thumb.style.width = r.width + "px";
+  thumb.style.transform = "translateX(" + (r.left - nr.left + nav.scrollLeft) + "px)";
+}
+function moveThumbs(){
+  moveThumb($("#navlinks"), $("#deskThumb"));
+  moveThumb($("#phoneTabs"), $("#phoneThumb"));
 }
 function updateTabHint(){
   const bar = $("#tabbar");
@@ -581,7 +619,10 @@ function viewNotes(){
   </section>`;
 }
 
-function route(){
+function currentHead(){
+  return ((location.hash.replace(/^#\/?/, "") || "home").split("?")[0].split("/")[0]) || "home";
+}
+function paintRoute(){
   const raw = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];
   const [head, tail] = raw.split("/");
   const opened = head === "p" ? projectById(tail) : null;
@@ -596,6 +637,32 @@ function route(){
   else app.innerHTML = viewHome();
   bindView();
   paintVerify();
+}
+function route(opts){
+  const animate = !!(opts && opts.animate);
+  const next = currentHead();
+  const app = $("#app");
+  if(!animate || reduceMotion() || !shownRoute || shownRoute === next || sliding){
+    app.className = "";
+    paintRoute();
+    shownRoute = next;
+    return;
+  }
+  const from = TAB_ORDER.indexOf(shownRoute);
+  const to = TAB_ORDER.indexOf(next);
+  const dir = (from < 0 || to < 0) ? 1 : (to >= from ? 1 : -1);
+  sliding = true;
+  setNav(TAB_ORDER.includes(next) ? next : (projectById((location.hash.split("/")[2] || "")) || {}).sec || next);
+  app.className = dir > 0 ? "slide-out-left" : "slide-out-right";
+  window.setTimeout(() => {
+    paintRoute();
+    shownRoute = next;
+    app.className = dir > 0 ? "slide-in-right" : "slide-in-left";
+    requestAnimationFrame(() => {
+      app.classList.add("slide-in-on");
+      window.setTimeout(() => { app.className = ""; sliding = false; }, 300);
+    });
+  }, 180);
 }
 
 function bindView(){
@@ -687,8 +754,31 @@ $("#gate").addEventListener("click", e => { if(e.target.id === "gate" && state.p
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closeComposer(); if(state.preview || state.verified) closeGate(); }
 });
-window.addEventListener("hashchange", () => { state.filter = ""; route(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", () => { state.filter = ""; route({animate:true}); window.scrollTo(0,0); });
+window.addEventListener("resize", moveThumbs);
+$("#phoneTabs").addEventListener("scroll", moveThumbs);
+
+let swipe = null;
+function swipeBlocked(target){
+  return !!target.closest("input,textarea,select,#phoneTabs,#composer,#gate") || $("#composer").classList.contains("on") || $("#gate").classList.contains("on");
+}
+document.addEventListener("touchstart", e => {
+  if(e.touches.length !== 1 || swipeBlocked(e.target)){ swipe = null; return; }
+  swipe = {x:e.touches[0].clientX, y:e.touches[0].clientY};
+}, {passive:true});
+document.addEventListener("touchend", e => {
+  if(!swipe) return;
+  const dx = e.changedTouches[0].clientX - swipe.x;
+  const dy = e.changedTouches[0].clientY - swipe.y;
+  swipe = null;
+  if(Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+  const i = TAB_ORDER.indexOf(currentHead());
+  if(i < 0) return;
+  const next = dx < 0 ? TAB_ORDER[i + 1] : TAB_ORDER[i - 1];
+  if(next) location.hash = "#/" + next;
+}, {passive:true});
 route();
+requestAnimationFrame(moveThumbs);
 </script>
 </body>
 </html>
